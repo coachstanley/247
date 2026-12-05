@@ -236,7 +236,7 @@ function appendAiLoadingBubble(id) {
     <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0 animate-bounce">🤖</div>
     <div class="bg-white border border-gray-100 rounded-2xl p-4 text-sm text-gray-600 shadow-sm flex items-center space-x-3">
       <div class="w-4 h-4 border-2 border-red-900 border-t-transparent rounded-full animate-spin"></div>
-      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目/相片並分析答案中...</span>
+      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目相片並分析答案中...</span>
     </div>
   `;
   container.appendChild(row);
@@ -354,7 +354,7 @@ function updateQueryModeUI() {
   if (window.currentQueryMode === 'materials') {
     btnMaterials.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm bg-red-900 text-white";
     btnDirect.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700";
-    if (descLabel) descLabel.innerText = "優先對照老師上傳至教材庫的章節教材回答";
+    if (descLabel) descLabel.innerText = "優先對照老師上傳至 Google Drive 的章節教材回答";
   } else {
     btnMaterials.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700";
     btnDirect.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm bg-blue-600 text-white";
