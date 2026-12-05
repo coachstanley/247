@@ -1,17 +1,28 @@
 /**
- * materials.js - Google Drive 動態教材讀取 (雙通道容錯與純淨真實目錄版)
+ * materials.js - Google Drive 動態教材讀取與 Drive 學科動態統計對齊版
  */
 window.activeAcademicYear = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.CURRENT_YEAR) || CYS_CONFIG.DEFAULT_ACADEMIC_YEAR;
+window.g_driveSubjects = [];
 
 const CYS_GRADE_KEYS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', '中一', '中二', '中三', '中四', '中五', '中六', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'GRADE 1', 'GRADE 2', 'GRADE 3', 'GRADE 4', 'GRADE 5', 'GRADE 6'];
 
 document.addEventListener('DOMContentLoaded', () => {
-  initSubjectStats();
+  // 優先載入已快取的 Drive 學科以呈現統計卡片
+  loadCachedDriveSubjects();
   renderSubjectStats();
   setTimeout(() => {
     loadSubjectsFromDrive();
   }, 150);
 });
+
+function loadCachedDriveSubjects() {
+  try {
+    const cached = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.DRIVE_SUBJECTS);
+    if (cached) {
+      window.g_driveSubjects = JSON.parse(cached);
+    }
+  } catch (e) {}
+}
 
 window.loadSubjectsFromDrive = function() {
   const gradeEl = document.getElementById('selectGrade');
@@ -67,7 +78,14 @@ function handleSubjectsResponse(data, currentGrade, syncBadge) {
   });
 
   if (validSubjects.length > 0) {
+    window.g_driveSubjects = validSubjects;
+    try {
+      localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.DRIVE_SUBJECTS, JSON.stringify(validSubjects));
+    } catch (e) {}
+
     renderSubjectOptions(validSubjects);
+    renderSubjectStats(); // 同步刷新教師統計卡片對照 Drive 學科
+
     if (syncBadge) {
       syncBadge.className = "text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-medium border border-emerald-200";
       syncBadge.innerText = `⚡ Drive 同步成功 (${validSubjects.length} 科)`;
@@ -187,14 +205,25 @@ function renderNoTopicsFoundMessage(subject) {
   `;
 }
 
-function initSubjectStats() {
-  const existing = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS);
-  if (!existing) {
-    const stats = { 'ICT': 12, 'CHI': 15, 'ENG': 18, 'MATH': 20 };
-    localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.STATS, JSON.stringify(stats));
-  }
-}
+// 宏觀自學統計：學生提問時動態累加對應 Google Drive 學科次數
+window.incrementSubjectStat = function(subjectCode) {
+  if (!subjectCode) return;
+  let statsMap = {};
+  try {
+    statsMap = JSON.parse(localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS) || '{}');
+  } catch (e) {}
 
+  const key = subjectCode.toUpperCase();
+  statsMap[key] = (statsMap[key] || 0) + 1;
+
+  try {
+    localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.STATS, JSON.stringify(statsMap));
+  } catch (e) {}
+
+  window.renderSubjectStats();
+};
+
+// 宏觀自學統計卡片：100% 對照 Google Drive 真實學科名稱產生
 window.renderSubjectStats = function() {
   const grid = document.getElementById('teacherSubjectStatsGrid');
   if (!grid) return;
@@ -205,23 +234,57 @@ window.renderSubjectStats = function() {
     statsMap = JSON.parse(localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS) || '{}');
   } catch (e) {}
 
-  const keys = Object.keys(statsMap);
-  if (keys.length === 0) {
-    grid.innerHTML = '<div class="col-span-4 text-center py-4 text-gray-400 text-xs">目前暫無自學紀錄數據</div>';
+  // 1. 取得當前 Google Drive 真實學科清單
+  let driveList = window.g_driveSubjects || [];
+  if (driveList.length === 0) {
+    try {
+      const cached = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.DRIVE_SUBJECTS);
+      if (cached) driveList = JSON.parse(cached);
+    } catch (e) {}
+  }
+
+  // 若 Drive 尚未連線或未建資料夾，且無歷史提問紀錄
+  if (driveList.length === 0 && Object.keys(statsMap).length === 0) {
+    grid.innerHTML = '<div class="col-span-2 sm:col-span-3 lg:col-span-4 text-center py-6 text-gray-400 text-xs italic bg-gray-50/50 rounded-xl border border-dashed border-gray-200">⏳ 正在連線 Google Drive 取得學科目錄清單...</div>';
     return;
   }
 
-  keys.forEach(code => {
-    const count = statsMap[code] || 0;
+  // 2. 彙整要顯示的學科項目（以 Drive 真實科目為主體）
+  const displayItems = [];
+  const handledCodes = new Set();
+
+  driveList.forEach(sub => {
+    const code = sub.code.toUpperCase();
+    handledCodes.add(code);
+    displayItems.push({
+      code: code,
+      name: sub.name, // 直接採用 Google Drive 上的資料夾全名
+      count: statsMap[code] || 0
+    });
+  });
+
+  // 補入有提問紀錄但暫未在當前年級 Drive 清單內的歷史學科
+  Object.keys(statsMap).forEach(key => {
+    const code = key.toUpperCase();
+    if (!handledCodes.has(code)) {
+      displayItems.push({
+        code: code,
+        name: code,
+        count: statsMap[code] || 0
+      });
+    }
+  });
+
+  displayItems.forEach(item => {
     const card = document.createElement('div');
-    card.className = "p-4 bg-gray-50/70 rounded-xl border border-gray-100 flex items-center justify-between";
+    card.className = "p-4 bg-gray-50/80 hover:bg-red-50/30 rounded-xl border border-gray-100 transition shadow-2xs flex items-center justify-between";
     card.innerHTML = `
-      <div>
-        <p class="font-bold text-gray-800 text-sm">${escapeHtml(code)}</p>
-        <span class="text-[11px] font-mono text-gray-400">Drive 學科</span>
+      <div class="pr-2">
+        <p class="font-bold text-gray-800 text-sm tracking-tight">${escapeHtml(item.name)}</p>
+        <span class="text-[11px] font-mono text-red-900 bg-red-100/60 px-1.5 py-0.5 rounded font-semibold">${item.code}</span>
       </div>
-      <div class="text-right">
-        <span class="text-lg font-bold text-red-900">${count}</span>
+      <div class="text-right flex-shrink-0">
+        <span class="text-xl font-black text-red-900">${item.count}</span>
         <span class="text-xs text-gray-500 ml-0.5">人次</span>
       </div>
     `;
