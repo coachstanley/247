@@ -1,0 +1,88 @@
+/**
+ * style.css - 明愛元朗陳震夏中學校本視覺規範與立體表格樣式
+ */
+:root {
+  --cys-crimson-dark: #7f1d1d;
+  --cys-crimson: #991b1b;
+  --cys-crimson-light: #b91c1c;
+  --cys-gold: #f59e0b;
+}
+
+#cysChatMessages {
+  display: flex !important;
+  flex-direction: column !important;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+#cysChatMessages::-webkit-scrollbar {
+  width: 6px;
+}
+
+#cysChatMessages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#cysChatMessages::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+#imagePreviewContainer img {
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+}
+
+pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.85rem;
+}
+
+/* ==========================================
+   AI 輸出 Markdown 表格立體外框與精緻排版樣式
+   ========================================== */
+.cys-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+  border-radius: 0.75rem;
+  border: 1.5px solid #7f1d1d; /* 立體外框線 */
+  box-shadow: 0 2px 6px -1px rgba(127, 29, 29, 0.12), 0 1px 3px -1px rgba(0, 0, 0, 0.05);
+  background-color: #ffffff;
+}
+
+.cys-markdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.cys-markdown-table thead {
+  background-color: #7f1d1d; /* 校本深棗紅表頭 */
+  color: #ffffff;
+}
+
+.cys-markdown-table th {
+  padding: 0.65rem 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid #991b1b; /* 表頭單元格分隔線 */
+  white-space: nowrap;
+}
+
+.cys-markdown-table td {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid #e2e8f0; /* 內容單元格縱橫格線 */
+  color: #334155;
+}
+
+.cys-markdown-table tbody tr:nth-child(even) {
+  background-color: #fef2f2; /* 偶數列淡紅斑馬紋 */
+}
+
+.cys-markdown-table tbody tr:hover {
+  background-color: #fee2e2; /* 懸浮回饋高亮 */
+  transition: background-color 0.15s ease-in-out;
+}
