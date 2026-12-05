@@ -162,7 +162,9 @@ window.handleQuestionSubmit = function(event) {
   const classGroup = document.getElementById('selectClassGroup')?.value || 'ACD';
   const checkedTopics = Array.from(document.querySelectorAll('#topicCheckboxContainer input[type="checkbox"]:checked')).map(cb => cb.value);
 
+  // 關鍵累加：更新雷達圖積分 ＋ 累加 Google Drive 學科自學採用人次
   if (window.recordStudyActivity) window.recordStudyActivity(subject);
+  if (window.incrementSubjectStat) window.incrementSubjectStat(subject);
 
   fetch(`${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`, {
     method: 'POST',
@@ -236,7 +238,7 @@ function appendAiLoadingBubble(id) {
     <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0 animate-bounce">🤖</div>
     <div class="bg-white border border-gray-100 rounded-2xl p-4 text-sm text-gray-600 shadow-sm flex items-center space-x-3">
       <div class="w-4 h-4 border-2 border-red-900 border-t-transparent rounded-full animate-spin"></div>
-      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目相片並分析答案中...</span>
+      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目並分析解法中...</span>
     </div>
   `;
   container.appendChild(row);
@@ -256,7 +258,7 @@ function appendAiAnswerBubble(content, source) {
 
   const tagHtml = source === 'materials'
     ? '<span class="bg-red-50 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-red-200">📚 校本教材對照解答</span>'
-    : '<span class="bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200">🌐 Gemini 啟發式解答</span>';
+    : '<span class="bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200">💡 蘇格拉底啟發引導模式</span>';
 
   row.innerHTML = `
     <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0">🤖</div>
@@ -289,8 +291,8 @@ function appendAiErrorBubble(errMsg) {
 
 function appendAiFallbackAnswer(prompt, attachedImg) {
   let reply = attachedImg
-    ? `### 📌【試題核心解答與演算法推導】\n根據你所拍攝的考卷題目程式碼相片：\n\n1. **空格 (b1) 答案**：\`1\`\n   * **詳細解析**：當 \`avail[j] == cap[j]\` 成立時，表示區段完全空閒未被佔用。因此連續可用區段計數器應加 1。\n\n2. **空格 (b2) 答案**：\`j + 1\`\n   * **詳細解析**：若遇到區段被佔用，代表連續性中斷，下一個潛在合併區段的起始索引必須跳至當前區段的下一個位置。`
-    : `### 📌【核心解答】\n針對你的提問「${prompt}」：這是該學科非常關鍵的核心概念，主要涵蓋基礎原理與邏輯推導。\n\n### 🌱【延伸性思考】\n建議結合日常生活的實例加深記憶。`;
+    ? `### 💡【引導思考提示】\n根據你所拍攝的考卷題目：\n\n1. **核心概念思考**：請觀察這段演算法中，變數的主要作用是什麼？\n2. **解題思路引導**：當條件滿足時，代表區段處於什麼狀態？計數器應該如何變更？\n\n請嘗試寫出你的推導，若需要完整答案請隨時追問！`
+    : `### 💡【觀念啟發提示】\n針對你的提問「${prompt}」：建議先回顧該學科的核心原理。\n\n你可以嘗試從基礎定義切入，若需要我直接為你揭曉完整解答，請隨時追問！`;
   appendAiAnswerBubble(reply, window.currentQueryMode);
 }
 
